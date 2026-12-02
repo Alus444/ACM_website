@@ -16,6 +16,7 @@ export type VhsParameter = {
   labelEn: string
   range: string
   defaultValue: string
+  choiceLabels?: readonly string[]
   mode: '操作' | '切替' | '両方' | '高精度' | '軽量時'
   role: string
   scopeLabel?: string
@@ -61,7 +62,7 @@ export type VhsGlossaryGroup = {
   terms: VhsGlossaryTerm[]
 }
 
-export const vhsCurrentVersion = '2.10 beta'
+export const vhsCurrentVersion = '1.0.0'
 
 export const vhsNavGroups: VhsNavGroup[] = [
   {
@@ -106,7 +107,7 @@ export const vhsParameterGroups: VhsParameterGroup[] = [
     eyebrow: 'WORKFLOW',
     description: '内蔵プリセットの適用。',
     parameters: [
-      { id: 'preset', label: '適用するプリセット', labelEn: 'Preset to Apply', range: '未選択＋6種類', defaultValue: '未選択', mode: '操作', role: '選ぶと、その仕上がりに合う基準値を各項目へまとめて設定します。', note: '適用後の描画は、画面に表示される各項目の値だけで決まります。' },
+      { id: 'preset', label: '適用するプリセット', labelEn: 'Preset to Apply', range: '未選択＋6種類', defaultValue: '選択してください', choiceLabels: ['選択してください', '内蔵プリセット6種類'], mode: '操作', role: 'プリセットを選んで「この設定を適用」を押すと、各項目に値が入ります。', note: '適用後の描画は、画面に表示される各項目の値だけで決まります。' },
     ],
   },
   {
@@ -116,8 +117,8 @@ export const vhsParameterGroups: VhsParameterGroup[] = [
     eyebrow: 'WORKFLOW',
     description: '編集中の表示品質。',
     parameters: [
-      { id: 'preview-quality', label: 'プレビュー品質', labelEn: 'Preview Quality', range: '軽量／高精度', defaultValue: '高精度', mode: '切替', role: '軽量は再生を軽くし、高精度は細かなノイズや信号の崩れまで表示します。', guide: '動きの確認は軽量、質感の確認と最終出力は高精度。' },
-      { id: 'accurate-when-stopped', label: '停止時は高精度', labelEn: 'Use Accurate When Stopped', range: 'ON／OFF', defaultValue: 'ON', mode: '軽量時', role: '再生中だけ軽量にし、停止すると高精度へ戻します。', note: 'Render Queueは設定に関係なく常に高精度です。' },
+      { id: 'preview-quality', label: 'プレビュー品質', labelEn: 'Preview Quality', range: '軽量プレビュー／高精度プレビュー', defaultValue: '高精度プレビュー', mode: '切替', role: '軽量は再生を軽くし、高精度は細かなノイズや信号の崩れまで表示します。', guide: '動きの確認は軽量、細かな質感の確認は高精度が向いています。' },
+      { id: 'accurate-when-stopped', label: '停止時は高精度', labelEn: 'Use Accurate When Stopped', range: 'ON／OFF', defaultValue: 'ON', mode: '軽量時', role: 'オンにすると再生中は軽量、停止中は高精度で表示します。オフにすると停止中も軽量のままです。', note: 'レンダーキューでは設定に関係なく高精度で出力します。' },
     ],
   },
   {
@@ -166,7 +167,7 @@ export const vhsParameterGroups: VhsParameterGroup[] = [
       { id: 'saturation-loss', label: 'VHS彩度低下', labelEn: 'VHS Saturation Loss', range: '0–100%', defaultValue: '15%', mode: '両方', role: '上げるほど色が薄くなり、古いテープやコピー映像のような少し暖かい色合いになります。', guide: '自然な劣化は10–35%。' },
       { id: 'tape-wear', label: 'VHSテープ摩耗', labelEn: 'VHS Tape Wear', range: '0–100%', defaultValue: '20%', mode: '両方', role: '上げるほど解像感、色、明るさが不安定になり、ノイズも増えて使い込んだテープらしくなります。', guide: '保管良好10–25%、レンタル落ち40–70%。', related: 'ダビング世代がコピー回数による劣化を加えるのに対し、テープ摩耗は再生中の不安定さやノイズも増やします。' },
       { id: 'dub-generation', label: 'VHSダビング世代', labelEn: 'VHS Dub Generation', range: '第1–第5世代', defaultValue: '第1世代', mode: '両方', role: '世代を進めるほど、コピーを重ねたように映像がぼやけ、色が薄くなり、ノイズが増えます。', guide: 'テレビ録画のコピーは第2–3世代。', related: 'テープ摩耗は傷みと不安定さ、ダビング世代はコピーを重ねたぼけと色あせが中心です。' },
-      { id: 'field-persistence', label: '[高精度] F残像', labelEn: '[Accurate] Field Persistence', range: '0–100%', defaultValue: '18%', mode: '高精度', role: '上げるほど動く物の輪郭に短い残像が残り、古い映像らしい時間方向のにじみが出ます。', guide: '通常10–30%。' },
+      { id: 'field-persistence', label: '[高精度] F残像', labelEn: '[Accurate] Field Persistence', range: '0–100%', defaultValue: '18%', mode: '高精度', role: '上げるほど輪郭に残像のようなにじみが出ます。現在のフレーム内で隣り合う走査線を使って再現します。', guide: '通常10–30%。' },
       { id: 'dot-crawl', label: 'Y/C混信・ドット妨害', labelEn: 'Y/C Crosstalk / Dot Crawl', range: '0–100%', defaultValue: '25%', mode: '両方', role: '上げるほど色の境界に動く点や細かな縞が現れ、コンポジット接続らしいざわつきが出ます。', guide: '自然な接続劣化は15–40%。' },
       { id: 'rf-nonlinearity', label: '[高精度] RF非線形', labelEn: '[Accurate] RF Nonlinearity', range: '0–100%', defaultValue: '20%', mode: '高精度', role: '上げるほど明暗の境界やノイズが不規則に潰れ、信号が限界に近づいたような荒れが出ます。', guide: '自然な範囲は10–35%。', related: 'RFノイズ量は粒状のざらつき、RF非線形は強い明暗やノイズが潰れる荒れを調整します。' },
       { id: 'vcr-agc', label: '[高精度] VCR明度揺れ', labelEn: '[Accurate] VCR AGC Luma Pump', range: '0–100%', defaultValue: '12%', mode: '高精度', role: '上げるほど画面の明るさと色の濃さがゆっくり脈打ち、再生機の自動補正が迷う様子を再現します。', guide: '通常5–20%。' },

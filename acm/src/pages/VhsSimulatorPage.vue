@@ -3,15 +3,25 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import InlineText from '../components/InlineText.vue'
 import {
-  allVhsGlossaryTerms,
-  allVhsNavItems,
+  allVhsGlossaryTerms as allVhsGlossaryTermsJa,
+  allVhsNavItems as allVhsNavItemsJa,
   vhsCurrentVersion,
-  vhsGlossaryGroups,
-  vhsIssues,
-  vhsNavGroups,
-  vhsParameterGroups,
-  vhsPresetSummaries,
+  vhsGlossaryGroups as vhsGlossaryGroupsJa,
+  vhsIssues as vhsIssuesJa,
+  vhsNavGroups as vhsNavGroupsJa,
+  vhsParameterGroups as vhsParameterGroupsJa,
+  vhsPresetSummaries as vhsPresetSummariesJa,
+  type VhsParameter,
 } from '../data/vhs-simulator'
+import {
+  allVhsGlossaryTermsEn,
+  allVhsNavItemsEn,
+  vhsGlossaryGroupsEn,
+  vhsIssuesEn,
+  vhsNavGroupsEn,
+  vhsParameterGroupsEn,
+  vhsPresetSummariesEn,
+} from '../data/vhs-simulator-en'
 
 type SearchResult = {
   page: string
@@ -42,14 +52,15 @@ function formatRangeValue(value: number, unit: string) {
   return unit === '%' ? `${formatted}%` : `${formatted} ${unit}`
 }
 
-function parameterRangeVisual(parameter: { id: string; range: string; defaultValue: string }): ParameterRangeVisual {
-  const cached = parameterRangeVisuals.get(parameter.id)
+function parameterRangeVisual(parameter: VhsParameter): ParameterRangeVisual {
+  const cacheKey = `${parameter.id}:${parameter.range}:${parameter.defaultValue}`
+  const cached = parameterRangeVisuals.get(cacheKey)
   if (cached) return cached
 
   let visual: ParameterRangeVisual
 
-  if (parameter.range === '未選択＋6種類') {
-    visual = { kind: 'choices', labels: ['未選択', '6種類'], position: 0, initialLabel: parameter.defaultValue }
+  if (parameter.choiceLabels) {
+    visual = { kind: 'choices', labels: [...parameter.choiceLabels], position: 0, initialLabel: parameter.defaultValue }
   } else if (parameter.range === '第1–第5世代') {
     const initial = Number(parameter.defaultValue.match(/\d+/)?.[0] ?? 1)
     visual = {
@@ -58,8 +69,8 @@ function parameterRangeVisual(parameter: { id: string; range: string; defaultVal
       position: ((initial - 1) / 4) * 100,
       initialLabel: parameter.defaultValue,
     }
-  } else if (parameter.range.includes('／')) {
-    const labels = parameter.range.split('／')
+  } else if (/[／/]/.test(parameter.range)) {
+    const labels = parameter.range.split(/\s*[／/]\s*/)
     const initialIndex = Math.max(0, labels.indexOf(parameter.defaultValue))
     visual = {
       kind: 'choices',
@@ -90,7 +101,7 @@ function parameterRangeVisual(parameter: { id: string; range: string; defaultVal
     }
   }
 
-  parameterRangeVisuals.set(parameter.id, visual)
+  parameterRangeVisuals.set(cacheKey, visual)
   return visual
 }
 
@@ -102,6 +113,14 @@ function meterInitialAlignment(position: number) {
 
 const route = useRoute()
 const router = useRouter()
+const isEnglish = computed(() => route.meta.vhsDocsLocale === 'en')
+const vhsNavGroups = computed(() => isEnglish.value ? vhsNavGroupsEn : vhsNavGroupsJa)
+const allVhsNavItems = computed(() => isEnglish.value ? allVhsNavItemsEn : allVhsNavItemsJa)
+const vhsParameterGroups = computed(() => isEnglish.value ? vhsParameterGroupsEn : vhsParameterGroupsJa)
+const vhsGlossaryGroups = computed(() => isEnglish.value ? vhsGlossaryGroupsEn : vhsGlossaryGroupsJa)
+const allVhsGlossaryTerms = computed(() => isEnglish.value ? allVhsGlossaryTermsEn : allVhsGlossaryTermsJa)
+const vhsPresetSummaries = computed(() => isEnglish.value ? vhsPresetSummariesEn : vhsPresetSummariesJa)
+const vhsIssues = computed(() => isEnglish.value ? vhsIssuesEn : vhsIssuesJa)
 const searchQuery = ref('')
 const mobileNavOpen = ref(false)
 const isMobileLayout = ref(false)
@@ -129,7 +148,7 @@ let lightboxFocusVersion = 0
 
 const comparisonVideoVersion = '20260825-custom-r1'
 
-const vhsPresetSamples = [
+const vhsPresetSamplesJa = [
   {
     id: 'steps',
     comparisonFile: 'preset-comparison.webp?v=20260824-current-labels',
@@ -204,7 +223,74 @@ const vhsPresetSamples = [
   },
 ] as const
 
-const termsSearchEntries = [
+const presetSampleCopyEn = [
+  {
+    id: 'steps',
+    alt: 'Six built-in presets applied to footage of steps and plants',
+    sourceAlt: 'Unprocessed source image of steps and plants',
+    caption: 'Compare edge softness, color, transport instability, and CRT display treatment.',
+  },
+  {
+    id: 'parking',
+    alt: 'Six built-in presets applied to a wet parking lot with remaining snow',
+    sourceAlt: 'Unprocessed source image of a wet parking lot with remaining snow',
+    caption: 'The wet pavement and yellow markings reveal color bleed, shadow detail, and changes in reflections.',
+  },
+  {
+    id: 'street',
+    alt: 'Six built-in presets applied to a street with sunlit and shaded areas',
+    sourceAlt: 'Unprocessed source image of a street with sunlit and shaded areas',
+    caption: 'Fine street details and the transition from sunlight to shadow reveal edge, color, and transport changes.',
+  },
+  {
+    id: 'dsc1386',
+    alt: 'Six built-in presets applied to a station passage at night',
+    sourceAlt: 'Unprocessed source image of a station passage at night',
+    caption: 'Compare retained shadow detail, point-light bloom, and floor texture in a dark station passage.',
+  },
+  {
+    id: 'dsc1373',
+    alt: 'Six built-in presets applied to a passage below an elevated structure',
+    sourceAlt: 'Unprocessed source image of a passage below an elevated structure',
+    caption: 'Deep shade and the bright exit reveal tonal compression, edge treatment, and transport instability.',
+  },
+  {
+    id: 'dsc1361',
+    alt: 'Six built-in presets applied to fluorescent lights and a metal wall',
+    sourceAlt: 'Unprocessed source image of fluorescent lights and a metal wall',
+    caption: 'The lamps, flat metal surface, and thin pipes reveal bloom, noise, and detail loss.',
+  },
+  {
+    id: 'dsc1265',
+    alt: 'Six built-in presets applied to blue sky and white clouds',
+    sourceAlt: 'Unprocessed source image of blue sky, white clouds, utility lines, and trees',
+    caption: 'The blue sky, white clouds, and thin utility lines reveal color shifts, edge breakup, and CRT treatment.',
+  },
+  {
+    id: 'dsc0804',
+    alt: 'Six built-in presets applied to an alley at night',
+    sourceAlt: 'Unprocessed source image of an alley at night',
+    caption: 'Compare shadow noise, bleed around the road markings, and tonal changes near streetlights.',
+  },
+  {
+    id: 'dsc0735',
+    alt: 'Six built-in presets applied to an evening sky and utility lines',
+    sourceAlt: 'Unprocessed source image of an evening sky and utility lines',
+    caption: 'The sky gradient and utility lines reveal color changes, fine-line breakup, and CRT treatment.',
+  },
+] as const
+
+const vhsPresetSamplesEn = vhsPresetSamplesJa.map((sample) => ({
+  ...sample,
+  ...presetSampleCopyEn.find((entry) => entry.id === sample.id),
+  comparisonFile: sample.comparisonFile.replace(/\.webp.*$/, '-en.webp'),
+}))
+const vhsPresetSamples = computed(() => isEnglish.value ? vhsPresetSamplesEn : vhsPresetSamplesJa)
+const pipelineImage = computed(() => isEnglish.value
+  ? '/images/vhs-simulator/screenshots/pipeline-camera-vhs-crt-en.webp'
+  : '/images/vhs-simulator/screenshots/pipeline-camera-vhs-crt.webp?v=20260825-ja-flow')
+
+const termsSearchEntriesJa = [
   { id: 'terms-license', title: 'ライセンス', description: '1人につき1ライセンス。本人が所有または管理する複数のWindows PCで使用できます。', keywords: 'ライセンス 1人 複数 pc windows' },
   { id: 'terms-organization', title: '法人・サークルでの利用', description: '法人、団体、サークルでは、実際に使用する人数と同数のライセンスが必要です。', keywords: '法人 団体 サークル 組織 複数人 共用 担当者' },
   { id: 'terms-works', title: '完成映像とプロジェクトファイル', description: '完成映像は商用・非商用を問わず利用でき、プラグイン本体を含まないプロジェクトファイルも納品できます。', keywords: '商用 非商用 映像 静止画 aep プロジェクト 納品 販売 クレジット' },
@@ -212,7 +298,21 @@ const termsSearchEntries = [
   { id: 'terms-environment', title: '動作環境', description: '対応環境、Adobe製品、Windows、GPUドライバーなどの変更に関する条件です。', keywords: '動作環境 after effects adobe windows gpu 互換性' },
   { id: 'terms-refunds', title: '返品・交換・返金', description: 'ダウンロード商品の返品、交換、返金と、配布ファイルに問題がある場合の対応です。', keywords: '返品 交換 返金 重複決済 破損 ダウンロード booth' },
   { id: 'terms-liability', title: '保証と責任', description: '不具合、目的適合性、出力確認、損害賠償の範囲に関する条件です。', keywords: '保証 責任 損害 賠償 不具合 免責 出力 確認' },
+  { id: 'terms-law', title: '準拠法と優先言語', description: '本規約は日本法に準拠し、翻訳との間で解釈が異なる場合は日本語版が優先されます。', keywords: '準拠法 日本法 翻訳 優先言語 日本語版' },
 ] as const
+
+const termsSearchEntriesEn = [
+  { id: 'terms-license', title: 'License', description: 'One license is required for each user. The licensed user may install it on multiple Windows PCs that they own or manage.', keywords: 'license one person multiple pc windows' },
+  { id: 'terms-organization', title: 'Organizations and circles', description: 'A company, group, or circle needs one license for each person who actually uses the plug-in.', keywords: 'company organization group circle multiple users shared assignment' },
+  { id: 'terms-works', title: 'Finished works and project files', description: 'Finished works may be used commercially or non-commercially. Project files may be delivered if they do not include the plug-in files.', keywords: 'commercial noncommercial video still image aep project delivery sale credit' },
+  { id: 'terms-prohibited', title: 'Prohibited activities', description: 'Redistribution or sharing of the plug-in, included data, or a license is prohibited.', keywords: 'prohibited redistribution resale lending transfer sharing reverse engineer modify' },
+  { id: 'terms-environment', title: 'Operating environment', description: 'Conditions concerning supported systems and changes to Adobe software, Windows, and GPU drivers.', keywords: 'system requirements after effects adobe windows gpu compatibility' },
+  { id: 'terms-refunds', title: 'Returns, exchanges, and refunds', description: 'Conditions for digital-product returns and for problems caused by the supplied files.', keywords: 'return exchange refund duplicate payment damaged download booth gumroad' },
+  { id: 'terms-liability', title: 'Warranty and liability', description: 'Conditions covering defects, fitness for purpose, output review, and the limit of damages.', keywords: 'warranty liability damages defect disclaimer output review' },
+  { id: 'terms-law', title: 'Governing law and controlling language', description: 'Japanese law governs these Terms. If a translation differs in interpretation, the Japanese version prevails.', keywords: 'governing law japanese version translation interpretation language precedence' },
+] as const
+
+const termsSearchEntries = computed(() => isEnglish.value ? termsSearchEntriesEn : termsSearchEntriesJa)
 
 const comparisonRevealStyle = computed(() => {
   const position = Math.min(100, Math.max(0, comparisonPosition.value))
@@ -444,25 +544,26 @@ function closeLightbox(restoreFocus = true) {
 
 const activePage = computed(() => {
   const requested = typeof route.params.page === 'string' ? route.params.page : 'overview'
-  return allVhsNavItems.some((item) => item.id === requested) ? requested : 'overview'
+  return allVhsNavItems.value.some((item) => item.id === requested) ? requested : 'overview'
 })
 
 const currentPage = computed(() =>
-  allVhsNavItems.find((item) => item.id === activePage.value)!
+  allVhsNavItems.value.find((item) => item.id === activePage.value)!
 )
 
 const activeParameterGroups = computed(() =>
-  vhsParameterGroups.filter((group) => group.page === activePage.value)
+  vhsParameterGroups.value.filter((group) => group.page === activePage.value)
 )
 
 const activeParameterEyebrow = computed(() => activeParameterGroups.value[0]?.eyebrow ?? 'PARAMETERS')
 
 const searchResults = computed<SearchResult[]>(() => {
-  const query = searchQuery.value.trim().toLocaleLowerCase('ja-JP')
+  const locale = isEnglish.value ? 'en-US' : 'ja-JP'
+  const query = searchQuery.value.trim().toLocaleLowerCase(locale)
   if (!query) return []
 
-  const pageResults = allVhsNavItems
-    .filter((item) => `${item.label} ${item.description} ${item.keywords}`.toLocaleLowerCase('ja-JP').includes(query))
+  const pageResults = allVhsNavItems.value
+    .filter((item) => `${item.label} ${item.description} ${item.keywords}`.toLocaleLowerCase(locale).includes(query))
     .map((item) => ({
       page: item.id,
       eyebrow: 'PAGE',
@@ -470,21 +571,21 @@ const searchResults = computed<SearchResult[]>(() => {
       description: item.description,
     }))
 
-  const glossaryResults = allVhsGlossaryTerms
-    .filter((term) => `${term.term} ${term.termEn} ${term.description} ${term.keywords}`.toLocaleLowerCase('ja-JP').includes(query))
+  const glossaryResults = allVhsGlossaryTerms.value
+    .filter((term) => `${term.term} ${term.termEn} ${term.description} ${term.keywords}`.toLocaleLowerCase(locale).includes(query))
     .map((term) => ({
       page: 'glossary',
       hash: `#${term.id}`,
-      eyebrow: '用語集',
+      eyebrow: isEnglish.value ? 'GLOSSARY' : '用語集',
       title: term.term,
       description: term.description,
     }))
 
-  const parameterResults = vhsParameterGroups.flatMap((group) =>
+  const parameterResults = vhsParameterGroups.value.flatMap((group) =>
     group.parameters
       .filter((parameter) =>
         `${parameter.label} ${parameter.labelEn} ${parameter.role} ${parameter.related ?? ''} ${parameter.guide ?? ''} ${parameter.note ?? ''}`
-          .toLocaleLowerCase('ja-JP')
+          .toLocaleLowerCase(locale)
           .includes(query)
       )
       .map((parameter) => ({
@@ -496,96 +597,143 @@ const searchResults = computed<SearchResult[]>(() => {
       }))
   )
 
-  const presetResults = vhsPresetSummaries
-    .filter((preset) => `${preset.name} ${preset.appearance} ${preset.use}`.toLocaleLowerCase('ja-JP').includes(query))
+  const presetResults = vhsPresetSummaries.value
+    .filter((preset) => `${preset.name} ${preset.appearance} ${preset.use}`.toLocaleLowerCase(locale).includes(query))
     .map((preset) => ({
       page: 'quick-start',
       hash: `#preset-${preset.id}`,
-      eyebrow: 'プリセット',
+      eyebrow: isEnglish.value ? 'PRESET' : 'プリセット',
       title: preset.name,
       description: preset.appearance,
     }))
 
-  const issueResults = vhsIssues
-    .filter((issue) => `${issue.question} ${issue.answer} ${issue.keywords}`.toLocaleLowerCase('ja-JP').includes(query))
+  const issueResults = vhsIssues.value
+    .filter((issue) => `${issue.question} ${issue.answer} ${issue.keywords}`.toLocaleLowerCase(locale).includes(query))
     .map((issue) => ({ page: 'troubleshooting', hash: `#${issue.id}`, eyebrow: 'TROUBLESHOOTING', title: issue.question, description: issue.answer }))
 
-  const termsResults = termsSearchEntries
-    .filter((entry) => `${entry.title} ${entry.description} ${entry.keywords}`.toLocaleLowerCase('ja-JP').includes(query))
-    .map((entry) => ({ page: 'terms', hash: `#${entry.id}`, eyebrow: '利用規約', title: entry.title, description: entry.description }))
+  const termsResults = termsSearchEntries.value
+    .filter((entry) => `${entry.title} ${entry.description} ${entry.keywords}`.toLocaleLowerCase(locale).includes(query))
+    .map((entry) => ({ page: 'terms', hash: `#${entry.id}`, eyebrow: isEnglish.value ? 'TERMS OF USE' : '利用規約', title: entry.title, description: entry.description }))
 
   return [...pageResults, ...glossaryResults, ...parameterResults, ...presetResults, ...issueResults, ...termsResults].slice(0, 12)
 })
 
-const pageIndex = computed(() => allVhsNavItems.findIndex((item) => item.id === activePage.value))
-const previousPage = computed(() => pageIndex.value > 0 ? allVhsNavItems[pageIndex.value - 1] : undefined)
-const nextPage = computed(() => pageIndex.value < allVhsNavItems.length - 1 ? allVhsNavItems[pageIndex.value + 1] : undefined)
+const pageIndex = computed(() => allVhsNavItems.value.findIndex((item) => item.id === activePage.value))
+const previousPage = computed(() => pageIndex.value > 0 ? allVhsNavItems.value[pageIndex.value - 1] : undefined)
+const nextPage = computed(() => pageIndex.value < allVhsNavItems.value.length - 1 ? allVhsNavItems.value[pageIndex.value + 1] : undefined)
 
 function glossaryGroupId(index: number) {
   return `glossary-group-${index + 1}`
 }
 
+const uiCopyJa = {
+  referenceHome: 'ACM VHS Simulator リファレンストップへ', menuClose: 'メニューを閉じる', menuOpen: 'メニューを開く',
+  searchPlaceholder: 'ドキュメントを検索', searchResults: '検索結果', noResults: '該当する項目がありません。', navAria: 'ACM VHS Simulator ドキュメント',
+  supportedVersion: '対応バージョン', documents: 'ドキュメント', introduction: 'はじめに',
+  presetsAction: '内蔵プリセット', parametersAction: '全項目を見る',
+  comparisonGroup: '元映像とカスタム設定の動画比較', processedVideo: 'カスタム設定', sourceVideo: '元映像', comparisonRange: '元映像とカスタム設定の比較位置',
+  sliderHelp: 'スライダーを左右に動かして比較', pause: '一時停止', play: '再生', reload: '再読み込み', loading: '読み込み中',
+  comparisonCaption: '左：元映像／右：カスタム設定。中央のハンドルを動かして、輪郭、色にじみ、テープ摩耗とCRT表示の変化を比較できます。',
+  moreSamples: 'その他のサンプル画像を見る →',
+  overviewHeading: '概要', overviewText: 'ACM VHS Simulatorは、カメラ撮像、テープ記録・再生、CRT表示を順に処理し、一般的なNTSC-J VHSの映像を作ります。特定のカメラやデッキの個体差は再現しません。',
+  independentHeading: 'カメラ・VHS・CRTは個別設定', independentText: 'カメラ撮像、VHS信号、CRT表示はそれぞれ個別に有効／無効を設定できます。軽量／高精度とは別の項目です。',
+  supportHeading: '対応状況', supportStatus: 'AE 2025 / 2026 対応・動作確認済み', macHeading: 'macOS版について', macText: 'macOS版は現在提供していません。署名・公証を含む開発・配布環境の維持費を、現在の販売規模では賄いにくいためです。利用希望が増えた場合は対応を検討します。',
+  pipelineHeading: '効果の重なり', pipelineText: 'カメラ撮像、VHS信号、CRT表示を組み合わせて使います。下の画像では、変化が分かるように各効果を順に有効にしています。',
+  pipelineOpen: 'カメラ撮像、VHS記録・再生、CRT表示の処理段階比較を原寸で開く', pipelineAlt: '元画像、カメラ撮像後、VHS記録・再生後、CRT表示後の4段階比較', pipelineCaption: 'カメラ撮像、VHS記録・再生、CRT表示を追加したときの比較。細線、色境界、画面下端でそれぞれの違いを確認できます。',
+  installIntro: 'After Effectsを終了し、配布フォルダーごと配置します。', manualInstall: '手動インストール', quitAdobe: 'Adobeアプリを終了', quitAdobeText: 'After EffectsとDynamic Linkを利用しているAdobeアプリを終了します。', copyFolder: 'フォルダー全体をコピー', copyFolderText: 'AEXだけを取り出さず、配布フォルダーごとAdobe共通MediaCoreのプラグインフォルダーへ配置します。', verifyAe: 'After Effectsで確認', verifyAeText: 'エフェクト＆プリセットから「ACM VHS Simulator」を検索します。カテゴリは「ACM」です。', update: '更新', updateText: 'After Effectsを終了してから、ACM VHS Simulatorフォルダー全体を新しい配布物で置き換えます。旧版が残っている場合は、新しい配置を確認した後に削除します。', uninstall: '削除', uninstallText: 'After Effectsを終了し、インストールしたACM VHS Simulatorフォルダーを削除します。既存プロジェクト内にエフェクトが残っている場合、次回オープン時に欠落エフェクトとして表示されます。',
+  presetsIntro: '用意されている6種類の仕上がり。', presetList: 'プリセット一覧', presetLead: '仕上がりに近いものを選び、必要な項目だけ調整します。', bestFor: '向いている映像', presetCallout: '適用後も調整できます', presetCalloutText: '適用した値は項目ごとに変更できます。レンダーに反映されるのは、各項目に表示されている値です。', imageComparison: '画像で比較', imageComparisonLead: '同じ写真へ6種類の内蔵プリセットを適用しています。', openFull: 'を原寸で開く', originalImage: '元画像を見る', originalCaption: '加工前の元画像',
+  glossaryIntro: 'CRT、TVL、RFなどの用語。', parameterIntro: '各項目の範囲と初期値。', details: '詳細を見る →', item: '項目', rangeDefault: '範囲／初期値', default: '初期値', range: '範囲', choices: '選択肢', condition: '有効になる条件', lightweightOnly: '軽量時のみ', note: '補足',
+  lightweight: '軽量', lightweightTitle: '軽量プレビュー', lightweightText: '再生負荷を抑えたい編集作業向け。一部の細かな表現を簡略化します。', accurate: '高精度', accurateTitle: '高精度処理', accurateText: '細かなノイズや信号の崩れまで表示します。質感の確認と最終出力向けです。', queueHeading: 'Render Queueは常に高精度', queueText: 'Render Queueでは、プレビュー品質の設定に関係なく高精度で出力されます。',
+  troubleshootingIntro: '症状ごとの確認事項と対処方法。', expectedIssues: '想定される問題', crashHeading: 'クラッシュした場合', crashText: '作業中のプロジェクトを別名で保存し、同じフレームをCPUで確認します。直らない場合は配布フォルダーを入れ直してください。問い合わせ時はAEのバージョン、解像度、GPU名、問題が起きるフレームを控えてください。',
+  previous: '← 前のページ', next: '次のページ →', pageContents: 'このページの内容', toTop: 'ページ先頭へ ↑', lightbox: 'スクリーンショットの拡大表示', closeLightbox: '拡大表示を閉じる',
+} as const
+
+const uiCopyEn = {
+  referenceHome: 'ACM VHS Simulator documentation home', menuClose: 'Close menu', menuOpen: 'Open menu',
+  searchPlaceholder: 'Search documentation', searchResults: 'Search results', noResults: 'No matching entries.', navAria: 'ACM VHS Simulator documentation',
+  supportedVersion: 'Product version', documents: 'Documentation', introduction: 'Introduction',
+  presetsAction: 'Built-in presets', parametersAction: 'View all parameters',
+  comparisonGroup: 'Video comparison between the source and a custom setting', processedVideo: 'Custom setting', sourceVideo: 'Source footage', comparisonRange: 'Comparison position between source footage and the custom setting',
+  sliderHelp: 'Drag the slider left or right to compare', pause: 'Pause', play: 'Play', reload: 'Reload', loading: 'Loading',
+  comparisonCaption: 'Left: source footage. Right: custom setting. Drag the center handle to compare edges, chroma bleed, tape wear, and the CRT display stage.',
+  moreSamples: 'View more sample images →',
+  overviewHeading: 'Overview', overviewText: 'ACM VHS Simulator processes consumer camcorder capture, VHS recording and playback, and CRT display as separate stages to approximate common NTSC-J VHS footage. It does not model the individual characteristics of a specific camera or deck.',
+  independentHeading: 'Camera, VHS, and CRT are separate stages', independentText: 'Consumer camcorder capture, the VHS signal stage, and the CRT display stage can each be enabled or disabled independently. They are separate from the Lightweight and Accurate preview modes.',
+  supportHeading: 'Compatibility', supportStatus: 'After Effects 2025 / 2026 tested', macHeading: 'About a macOS version', macText: 'A macOS version is not currently available. At the present sales volume, the cost of maintaining a separate development and distribution environment, including code signing and notarization, is difficult to cover. Support may be reconsidered if demand increases.',
+  pipelineHeading: 'Combined stages', pipelineText: 'Consumer camcorder capture, the VHS signal stage, and the CRT display stage can be combined as needed. In the image below, each stage is enabled in sequence so its contribution remains visible.',
+  pipelineOpen: 'Open the full-size comparison of the camera, VHS recording and playback, and CRT display stages', pipelineAlt: 'Four-stage comparison: source image, consumer camcorder capture, VHS recording and playback, and CRT display', pipelineCaption: 'A staged comparison after adding consumer camcorder capture, VHS recording and playback, and CRT display. Fine lines, color boundaries, and the bottom edge reveal the differences.',
+  installIntro: 'Quit After Effects, then install the complete distribution folder.', manualInstall: 'Manual installation', quitAdobe: 'Quit Adobe applications', quitAdobeText: 'Quit After Effects and any Adobe application currently using Dynamic Link.', copyFolder: 'Copy the complete folder', copyFolderText: 'Do not extract the AEX by itself. Copy the complete distribution folder into the Adobe common MediaCore plug-ins folder.', verifyAe: 'Verify in After Effects', verifyAeText: 'In Effects & Presets, search for “ACM VHS Simulator.” The effect is listed in the “ACM” category.', update: 'Update', updateText: 'Quit After Effects, then replace the complete ACM VHS Simulator folder with the new distribution. If an older copy remains elsewhere, remove it only after confirming the new installation.', uninstall: 'Remove', uninstallText: 'Quit After Effects and delete the installed ACM VHS Simulator folder. Existing projects that use the effect will report it as missing the next time they are opened.',
+  presetsIntro: 'Six built-in starting looks.', presetList: 'Preset list', presetLead: 'Choose the closest finish, then adjust only the controls needed for the shot.', bestFor: 'Best for', presetCallout: 'Every value remains editable', presetCalloutText: 'Applying a preset writes values to the visible controls. Every control can still be changed afterward, and the selected preset name itself does not affect rendering.', imageComparison: 'Image comparisons', imageComparisonLead: 'The same source photograph is shown with all six built-in presets.', openFull: ' — open full size', originalImage: 'View source image', originalCaption: 'Unprocessed source image',
+  glossaryIntro: 'Terms such as CRT, TVL, and RF.', parameterIntro: 'Ranges and default values for every exposed control.', details: 'View details →', item: 'Parameter', rangeDefault: 'Range / default', default: 'Default', range: 'Range', choices: 'Choices', condition: 'Active when', lightweightOnly: 'Lightweight only', note: 'Note',
+  lightweight: 'Lightweight', lightweightTitle: 'Lightweight Preview', lightweightText: 'Designed for editing when playback cost matters. Some fine signal details are simplified.', accurate: 'Accurate', accurateTitle: 'Accurate processing', accurateText: 'Includes fine noise and signal-failure stages for texture review and final output.', queueHeading: 'Render Queue always uses Accurate processing', queueText: 'Render Queue output uses Accurate processing regardless of the Preview Quality setting.',
+  troubleshootingIntro: 'Checks and fixes organized by the symptom you can see.', expectedIssues: 'Common problems', crashHeading: 'If After Effects crashes', crashText: 'Save the working project under a new name and test the same frame on the CPU path. If the problem remains, reinstall the complete distribution folder. When contacting support, include the After Effects version, frame size, GPU model, and the frame where the problem occurs.',
+  previous: '← Previous page', next: 'Next page →', pageContents: 'On this page', toTop: 'Back to top ↑', lightbox: 'Expanded screenshot', closeLightbox: 'Close expanded view',
+} as const
+
+const copy = computed(() => isEnglish.value ? uiCopyEn : uiCopyJa)
+
+const termsTocJa: PageTocItem[] = [
+  { id: 'terms-scope', label: '適用' }, { id: 'terms-license', label: 'ライセンス' }, { id: 'terms-organization', label: '法人・サークルでの利用' },
+  { id: 'terms-works', label: '完成映像とプロジェクト' }, { id: 'terms-software-rights', label: '本ソフトの権利' }, { id: 'terms-prohibited', label: '禁止事項' },
+  { id: 'terms-environment', label: '動作環境' }, { id: 'terms-updates', label: '更新とサポート' }, { id: 'terms-refunds', label: '返品・交換・返金' },
+  { id: 'terms-liability', label: '保証と責任' }, { id: 'terms-termination', label: '利用停止' }, { id: 'terms-changes', label: '規約の変更' },
+  { id: 'terms-law', label: '準拠法と優先言語' }, { id: 'terms-contact', label: '提供者・お問い合わせ' },
+]
+
+const termsTocEn: PageTocItem[] = [
+  { id: 'terms-scope', label: 'Scope' }, { id: 'terms-license', label: 'License' }, { id: 'terms-organization', label: 'Organizations and circles' },
+  { id: 'terms-works', label: 'Finished works and projects' }, { id: 'terms-software-rights', label: 'Rights in the software' }, { id: 'terms-prohibited', label: 'Prohibited activities' },
+  { id: 'terms-environment', label: 'Operating environment' }, { id: 'terms-updates', label: 'Updates and support' }, { id: 'terms-refunds', label: 'Returns and refunds' },
+  { id: 'terms-liability', label: 'Warranty and liability' }, { id: 'terms-termination', label: 'Termination' }, { id: 'terms-changes', label: 'Changes to the terms' },
+  { id: 'terms-law', label: 'Governing law and controlling language' }, { id: 'terms-contact', label: 'Provider and contact' },
+]
+
 const currentToc = computed<PageTocItem[]>(() => {
   if (activePage.value === 'overview') {
     return [
-      { id: 'positioning', label: '概要' },
-      { id: 'support', label: '対応状況' },
-      { id: 'pipeline', label: '効果の重なり' },
+      { id: 'positioning', label: copy.value.overviewHeading },
+      { id: 'support', label: copy.value.supportHeading },
+      { id: 'pipeline', label: copy.value.pipelineHeading },
     ]
   }
 
   if (activePage.value === 'install') {
     return [
-      { id: 'manual-install', label: '手動インストール' },
-      { id: 'update', label: '更新' },
-      { id: 'uninstall', label: '削除' },
+      { id: 'manual-install', label: copy.value.manualInstall },
+      { id: 'update', label: copy.value.update },
+      { id: 'uninstall', label: copy.value.uninstall },
     ]
   }
 
   if (activePage.value === 'quick-start') {
     return [
-      { id: 'built-in-presets', label: 'プリセット一覧' },
-      { id: 'preset-samples', label: '画像で比較' },
+      { id: 'built-in-presets', label: copy.value.presetList },
+      { id: 'preset-samples', label: copy.value.imageComparison },
     ]
   }
 
   if (activePage.value === 'glossary') {
-    return vhsGlossaryGroups.map((group, index) => ({ id: glossaryGroupId(index), label: group.label }))
+    return vhsGlossaryGroups.value.map((group, index) => ({ id: glossaryGroupId(index), label: group.label }))
   }
 
   if (activePage.value === 'parameters') {
-    return vhsParameterGroups.map((group) => ({ id: `table-${group.id}`, label: group.label }))
+    return vhsParameterGroups.value.map((group) => ({ id: `table-${group.id}`, label: group.label }))
   }
 
   if (activePage.value === 'troubleshooting') {
     return [
-      { id: 'known-issues', label: '想定される問題' },
-      ...vhsIssues.map((issue) => ({ id: issue.id, label: issue.question, nested: true })),
-      { id: 'crash-recovery', label: 'クラッシュした場合' },
+      { id: 'known-issues', label: copy.value.expectedIssues },
+      ...vhsIssues.value.map((issue) => ({ id: issue.id, label: issue.question, nested: true })),
+      { id: 'crash-recovery', label: copy.value.crashHeading },
     ]
   }
 
   if (activePage.value === 'terms') {
-    return [
-      { id: 'terms-scope', label: '適用' },
-      { id: 'terms-license', label: 'ライセンス' },
-      { id: 'terms-organization', label: '法人・サークルでの利用' },
-      { id: 'terms-works', label: '完成映像とプロジェクト' },
-      { id: 'terms-software-rights', label: '本ソフトの権利' },
-      { id: 'terms-prohibited', label: '禁止事項' },
-      { id: 'terms-environment', label: '動作環境' },
-      { id: 'terms-updates', label: '更新とサポート' },
-      { id: 'terms-refunds', label: '返品・交換・返金' },
-      { id: 'terms-liability', label: '保証と責任' },
-      { id: 'terms-termination', label: '利用停止' },
-      { id: 'terms-changes', label: '規約の変更' },
-      { id: 'terms-law', label: '準拠法' },
-      { id: 'terms-contact', label: '提供者・お問い合わせ' },
-    ]
+    return isEnglish.value ? termsTocEn : termsTocJa
   }
 
   const items: PageTocItem[] = []
-  if (activePage.value === 'preview') items.push({ id: 'quality-overview', label: '軽量・高精度' })
+  if (activePage.value === 'preview') items.push({ id: 'quality-overview', label: isEnglish.value ? 'Lightweight and Accurate' : '軽量・高精度' })
   for (const group of activeParameterGroups.value) {
     items.push({ id: group.id, label: group.label })
     items.push(...group.parameters.map((parameter) => ({ id: parameter.id, label: parameter.label, nested: true })))
@@ -594,8 +742,15 @@ const currentToc = computed<PageTocItem[]>(() => {
 })
 
 function pagePath(id: string) {
-  return id === 'overview' ? '/vhs-simulator' : `/vhs-simulator/${id}`
+  return localizedPagePath(id, isEnglish.value)
 }
+
+function localizedPagePath(id: string, english: boolean) {
+  const base = english ? '/en/vhs-simulator' : '/vhs-simulator'
+  return id === 'overview' ? base : `${base}/${id}`
+}
+
+const languageSwitchPath = computed(() => `${localizedPagePath(activePage.value, !isEnglish.value)}${route.hash}`)
 
 function resultPath(result: SearchResult) {
   return `${pagePath(result.page)}${result.hash ?? ''}`
@@ -666,7 +821,7 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 
-watch(activePage, (page) => {
+watch([activePage, isEnglish], ([page]) => {
   document.title = `${currentPage.value.label} | ACM VHS Simulator`
   if (!route.hash) window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
   if (page === 'overview') {
@@ -711,9 +866,9 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="vhs-docs-shell" :inert="!!lightboxSrc" :aria-hidden="lightboxSrc ? true : undefined">
+  <div class="vhs-docs-shell" :lang="isEnglish ? 'en' : 'ja'" :inert="!!lightboxSrc" :aria-hidden="lightboxSrc ? true : undefined">
     <header class="docs-header">
-      <RouterLink class="brand" :to="pagePath('overview')" aria-label="ACM VHS Simulator リファレンストップへ" @click="closeTransientUi">
+      <RouterLink class="brand" :to="pagePath('overview')" :aria-label="copy.referenceHome" @click="closeTransientUi">
         <span class="brand-copy">
           <strong>ACM VHS Simulator</strong>
         </span>
@@ -721,32 +876,33 @@ onUnmounted(() => {
       </RouterLink>
 
       <div class="header-tools">
-        <button ref="menuButton" class="mobile-menu" type="button" :aria-expanded="mobileNavOpen" aria-controls="vhs-docs-sidebar" :aria-label="mobileNavOpen ? 'メニューを閉じる' : 'メニューを開く'" @click="toggleMobileNavigation">
+        <RouterLink class="language-switch" :to="languageSwitchPath" :lang="isEnglish ? 'ja' : 'en'" :hreflang="isEnglish ? 'ja' : 'en'" @click="closeTransientUi">{{ isEnglish ? '日本語' : 'English' }}</RouterLink>
+        <button ref="menuButton" class="mobile-menu" type="button" :aria-expanded="mobileNavOpen" aria-controls="vhs-docs-sidebar" :aria-label="mobileNavOpen ? copy.menuClose : copy.menuOpen" @click="toggleMobileNavigation">
           <span></span><span></span><span></span>
         </button>
       </div>
     </header>
 
     <div class="docs-layout">
-      <button v-if="mobileNavOpen && isMobileLayout" class="nav-backdrop" type="button" aria-label="メニューを閉じる" @click="closeMobileNavigation"></button>
+      <button v-if="mobileNavOpen && isMobileLayout" class="nav-backdrop" type="button" :aria-label="copy.menuClose" @click="closeMobileNavigation"></button>
       <aside id="vhs-docs-sidebar" :class="['docs-sidebar', { open: mobileNavOpen }]" :aria-hidden="isMobileLayout && !mobileNavOpen ? 'true' : undefined" :inert="isMobileLayout && !mobileNavOpen ? true : undefined">
         <label class="sidebar-search">
           <span aria-hidden="true">⌕</span>
-          <input ref="searchInput" v-model="searchQuery" type="search" placeholder="ドキュメントを検索" aria-label="ドキュメントを検索" aria-controls="vhs-search-results" />
+          <input ref="searchInput" v-model="searchQuery" type="search" :placeholder="copy.searchPlaceholder" :aria-label="copy.searchPlaceholder" aria-controls="vhs-search-results" />
           <kbd>/</kbd>
         </label>
 
-        <div v-if="searchQuery" id="vhs-search-results" class="sidebar-search-results" role="region" aria-label="検索結果">
-          <p>検索結果</p>
+        <div v-if="searchQuery" id="vhs-search-results" class="sidebar-search-results" role="region" :aria-label="copy.searchResults">
+          <p>{{ copy.searchResults }}</p>
           <RouterLink v-for="result in searchResults" :key="`${result.page}-${result.hash ?? result.title}`" :to="resultPath(result)" @click="closeTransientUi">
             <span>{{ result.eyebrow }}</span>
             <strong>{{ result.title }}</strong>
             <small>{{ result.description }}</small>
           </RouterLink>
-          <span v-if="searchResults.length === 0" class="search-empty">該当する項目がありません。</span>
+          <span v-if="searchResults.length === 0" class="search-empty">{{ copy.noResults }}</span>
         </div>
 
-        <nav v-else ref="sidebarNav" aria-label="ACM VHS Simulator ドキュメント">
+        <nav v-else ref="sidebarNav" :aria-label="copy.navAria">
           <section v-for="group in vhsNavGroups" :key="group.label" class="nav-group">
             <h2>{{ group.label }}</h2>
             <RouterLink
@@ -764,27 +920,28 @@ onUnmounted(() => {
         </nav>
 
         <div class="sidebar-version">
-          <span>対応バージョン</span>
+          <span>{{ copy.supportedVersion }}</span>
           <strong>Ver.{{ vhsCurrentVersion }}</strong>
         </div>
       </aside>
 
       <main class="docs-content" @click="handleScreenshotClick">
         <header class="page-heading">
-          <div class="breadcrumbs"><span>ドキュメント</span><i>/</i><span>{{ activePage === 'overview' ? 'はじめに' : currentPage.label }}</span></div>
+          <div class="breadcrumbs"><span>{{ copy.documents }}</span><i>/</i><span>{{ activePage === 'overview' ? copy.introduction : currentPage.label }}</span></div>
           <h1>{{ activePage === 'overview' ? 'ACM VHS Simulator' : currentPage.label }}</h1>
         </header>
 
         <template v-if="activePage === 'overview'">
           <section class="hero-section">
             <div class="hero-copy">
-              <p class="hero-lead">家庭用ビデオカメラ、VHSテープ、ブラウン管テレビの質感を再現するAfter Effectsプラグインです。</p>
+              <p v-if="!isEnglish" class="hero-lead">家庭用ビデオカメラ、VHSテープ、ブラウン管テレビの質感を再現する<wbr /><span class="keep-together">After Effectsプラグインです。</span></p>
+              <p v-else class="hero-lead">An <span class="keep-together">After Effects plug-in</span> that recreates the look of consumer camcorders, VHS tape, and CRT televisions.</p>
               <div class="hero-actions">
-                <RouterLink :to="pagePath('quick-start')">内蔵プリセット</RouterLink>
-                <RouterLink :to="pagePath('parameters')" class="secondary">全項目を見る</RouterLink>
+                <RouterLink :to="pagePath('quick-start')">{{ copy.presetsAction }}</RouterLink>
+                <RouterLink :to="pagePath('parameters')" class="secondary">{{ copy.parametersAction }}</RouterLink>
               </div>
               <figure class="doc-shot hero-shot video-comparison-figure">
-                <div class="video-comparison" role="group" aria-label="元映像とカスタム設定の動画比較">
+                <div class="video-comparison" role="group" :aria-label="copy.comparisonGroup">
                   <video
                     ref="comparisonProcessedVideo"
                     class="video-comparison__video"
@@ -794,7 +951,7 @@ onUnmounted(() => {
                     muted
                     loop
                     playsinline
-                    aria-label="カスタム設定"
+                    :aria-label="copy.processedVideo"
                     @loadedmetadata="maybeAutoplayComparison"
                     @play="onComparisonPlay"
                     @pause="onComparisonPause"
@@ -809,7 +966,7 @@ onUnmounted(() => {
                       muted
                       loop
                       playsinline
-                      aria-label="元映像"
+                      :aria-label="copy.sourceVideo"
                       @loadedmetadata="maybeAutoplayComparison"
                       @play="onComparisonPlay"
                       @pause="onComparisonPause"
@@ -825,96 +982,110 @@ onUnmounted(() => {
                     min="0"
                     max="100"
                     step="1"
-                    aria-label="元映像とカスタム設定の比較位置"
-                    :aria-valuetext="`元映像 ${comparisonPosition}%、カスタム設定 ${100 - comparisonPosition}%`"
+                    :aria-label="copy.comparisonRange"
+                    :aria-valuetext="isEnglish ? `Source ${comparisonPosition}%, custom setting ${100 - comparisonPosition}%` : `元映像 ${comparisonPosition}%、カスタム設定 ${100 - comparisonPosition}%`"
                   />
                 </div>
                 <div class="video-comparison__toolbar">
-                  <span>スライダーを左右に動かして比較</span>
+                  <span>{{ copy.sliderHelp }}</span>
                   <div class="video-comparison__actions">
-                    <button type="button" :aria-label="comparisonPlaying ? '比較動画を一時停止' : '比較動画を再生'" :disabled="comparisonRefreshing" @click="toggleComparisonPlayback">
-                      {{ comparisonPlaying ? '一時停止' : '再生' }}
+                    <button type="button" :aria-label="comparisonPlaying ? copy.pause : copy.play" :disabled="comparisonRefreshing" @click="toggleComparisonPlayback">
+                      {{ comparisonPlaying ? copy.pause : copy.play }}
                     </button>
-                    <button type="button" aria-label="比較動画を再読み込み" :disabled="comparisonRefreshing" @click="refreshComparisonVideos">
-                      {{ comparisonRefreshing ? '読み込み中' : '再読み込み' }}
+                    <button type="button" :aria-label="copy.reload" :disabled="comparisonRefreshing" @click="refreshComparisonVideos">
+                      {{ comparisonRefreshing ? copy.loading : copy.reload }}
                     </button>
                   </div>
                 </div>
-                <figcaption>左：元映像／右：カスタム設定。中央のハンドルを動かして、輪郭、色にじみ、テープ摩耗とCRT表示の変化を比較できます。</figcaption>
-                <RouterLink class="video-comparison__more" :to="`${pagePath('quick-start')}#preset-samples`">その他のサンプル画像を見る →</RouterLink>
+                <figcaption>{{ copy.comparisonCaption }}</figcaption>
+                <RouterLink class="video-comparison__more" :to="`${pagePath('quick-start')}#preset-samples`">{{ copy.moreSamples }}</RouterLink>
               </figure>
             </div>
           </section>
 
           <section id="positioning" class="doc-section">
-          <div class="section-heading"><span>01</span><div><p>POSITIONING</p><h2>概要</h2></div></div>
-            <p>ACM VHS Simulatorは、カメラ撮像、テープ記録・再生、CRT表示を順に処理し、一般的なNTSC-J VHSの映像を作ります。特定のカメラやデッキの個体差は再現しません。</p>
-            <div class="callout info"><strong>カメラ・VHS・CRTは個別設定</strong><p>カメラ撮像、VHS信号、CRT表示はそれぞれ個別に有効／無効を設定できます。軽量／高精度とは別の項目です。</p></div>
+          <div class="section-heading"><span>01</span><div><p>POSITIONING</p><h2>{{ copy.overviewHeading }}</h2></div></div>
+            <p>{{ copy.overviewText }}</p>
+            <div class="callout info"><strong>{{ copy.independentHeading }}</strong><p>{{ copy.independentText }}</p></div>
           </section>
 
           <section id="support" class="doc-section">
-            <div class="section-heading"><span>02</span><div><p>SUPPORT</p><h2>対応状況</h2></div></div>
-            <div class="status-row"><span class="status ok">AE 2025 / 2026 対応・動作確認済み</span><span class="status">Windows x64</span></div>
-            <div class="callout info"><strong>macOS版について</strong><p>macOS版は現在提供していません。署名・公証を含む開発・配布環境の維持費を、現在の販売規模では賄いにくいためです。利用希望が増えた場合は対応を検討します。</p></div>
+            <div class="section-heading"><span>02</span><div><p>SUPPORT</p><h2>{{ copy.supportHeading }}</h2></div></div>
+            <div class="status-row"><span class="status ok">{{ copy.supportStatus }}</span><span class="status">Windows x64</span></div>
+            <p v-if="isEnglish">Tested with After Effects 25.3.2 and 26.x using the same plug-in file. GPU processing uses CUDA on NVIDIA hardware or DirectX 12 when available in the host. The plug-in falls back to the CPU if neither path is available.</p>
+            <p v-else>After Effects 25.3.2と26.xで、同じプラグインファイルの動作を確認しています。</p>
+            <div class="callout info"><strong>{{ copy.macHeading }}</strong><p>{{ copy.macText }}</p></div>
           </section>
 
           <section id="pipeline" class="doc-section">
-            <div class="section-heading"><span>03</span><div><p>VISUAL BREAKDOWN</p><h2>効果の重なり</h2></div></div>
-            <p>カメラ撮像、VHS信号、CRT表示を組み合わせて使います。下の画像では、変化が分かるように各効果を順に有効にしています。</p>
+            <div class="section-heading"><span>03</span><div><p>VISUAL BREAKDOWN</p><h2>{{ copy.pipelineHeading }}</h2></div></div>
+            <p>{{ copy.pipelineText }}</p>
             <figure class="doc-shot">
-              <a href="/images/vhs-simulator/screenshots/pipeline-camera-vhs-crt.webp?v=20260825-ja-flow" target="_blank" rel="noopener" aria-label="カメラ撮像、VHS記録・再生、CRT表示の処理段階比較を原寸で開く">
-                <img src="/images/vhs-simulator/screenshots/pipeline-camera-vhs-crt.webp?v=20260825-ja-flow" alt="元画像、カメラ撮像後、VHS記録・再生後、CRT表示後の4段階比較" width="1280" height="720" loading="lazy" />
+              <a :href="pipelineImage" target="_blank" rel="noopener" :aria-label="copy.pipelineOpen">
+                <img :src="pipelineImage" :alt="copy.pipelineAlt" width="1280" height="720" loading="lazy" />
               </a>
-              <figcaption>カメラ撮像、VHS記録・再生、CRT表示を追加したときの比較。細線、色境界、画面下端でそれぞれの違いを確認できます。</figcaption>
+              <figcaption>{{ copy.pipelineCaption }}</figcaption>
             </figure>
           </section>
 
         </template>
 
         <template v-else-if="activePage === 'install'">
-          <section class="page-intro"><p>INSTALLATION</p><span>After Effectsを終了し、配布フォルダーごと配置します。</span></section>
+          <section class="page-intro"><p>INSTALLATION</p><span>{{ copy.installIntro }}</span></section>
           <section id="manual-install" class="doc-section">
-            <h2>手動インストール</h2>
+            <h2>{{ copy.manualInstall }}</h2>
             <ul class="steps">
-              <li><div><strong>Adobeアプリを終了</strong><p>After EffectsとDynamic Linkを利用しているAdobeアプリを終了します。</p></div></li>
-              <li><div><strong>フォルダー全体をコピー</strong><p>AEXだけを取り出さず、配布フォルダーごとAdobe共通MediaCoreのプラグインフォルダーへ配置します。</p></div></li>
-              <li><div><strong>After Effectsで確認</strong><p>エフェクト＆プリセットから「ACM VHS Simulator」を検索します。カテゴリは「ACM」です。</p></div></li>
+              <li><div><strong>{{ copy.quitAdobe }}</strong><p>{{ copy.quitAdobeText }}</p></div></li>
+              <li><div><strong>{{ copy.copyFolder }}</strong><p>{{ copy.copyFolderText }}</p></div></li>
+              <li><div><strong>{{ copy.verifyAe }}</strong><p>{{ copy.verifyAeText }}</p></div></li>
             </ul>
             <code class="path-block">C:\Program Files\Adobe\Common\Plug-ins\7.0\MediaCore\</code>
+            <template v-if="isEnglish">
+              <p>If you cannot install to the shared folder, copy the complete folder into the plug-ins folder for the After Effects version you use.</p>
+              <code class="path-block">&lt;After Effects installation folder&gt;\Support Files\Plug-ins\</code>
+              <p>Keep <code>CUDA_Assets</code> and <code>DirectX_Assets</code> alongside the AEX inside the <code>ACM VHS Simulator</code> folder. You can also find the installed plug-in at <strong>Effect → ACM → ACM VHS Simulator</strong>.</p>
+            </template>
+            <template v-else>
+              <p>共有フォルダーにコピーできない場合は、使用するAfter Effectsの下記フォルダーに配置します。</p>
+              <code class="path-block">&lt;After Effectsのインストール先&gt;\Support Files\Plug-ins\</code>
+              <p><code>CUDA_Assets</code>と<code>DirectX_Assets</code>は、AEXと一緒に<code>ACM VHS Simulator</code>フォルダー内へ置きます。</p>
+            </template>
           </section>
-          <section id="update" class="doc-section"><h2>更新</h2><p>After Effectsを終了してから、ACM VHS Simulatorフォルダー全体を新しい配布物で置き換えます。旧版が残っている場合は、新しい配置を確認した後に削除します。</p></section>
-          <section id="uninstall" class="doc-section"><h2>削除</h2><p>After Effectsを終了し、インストールしたACM VHS Simulatorフォルダーを削除します。既存プロジェクト内にエフェクトが残っている場合、次回オープン時に欠落エフェクトとして表示されます。</p></section>
+          <section id="update" class="doc-section"><h2>{{ copy.update }}</h2><p>{{ copy.updateText }}</p></section>
+          <section id="uninstall" class="doc-section"><h2>{{ copy.uninstall }}</h2><p>{{ copy.uninstallText }}</p></section>
         </template>
 
         <template v-else-if="activePage === 'quick-start'">
-          <section class="page-intro"><p>PRESETS</p><span>用意されている6種類の仕上がり。</span></section>
+          <section class="page-intro"><p>PRESETS</p><span>{{ copy.presetsIntro }}</span></section>
           <section id="built-in-presets" class="doc-section">
-            <h2>プリセット一覧</h2>
-            <p>仕上がりに近いものを選び、必要な項目だけ調整します。</p>
+            <h2>{{ copy.presetList }}</h2>
+            <p>{{ copy.presetLead }}</p>
+            <p v-if="isEnglish">In Effect Controls, open <strong>Preset</strong>, choose a look in <strong>Preset to Apply</strong>, then click <strong>Apply This Preset</strong>.</p>
+            <p v-else>エフェクトコントロールの「適用するプリセット」で仕上がりを選び、「この設定を適用」を押します。</p>
             <div id="preset" class="preset-grid">
               <article v-for="preset in vhsPresetSummaries" :id="`preset-${preset.id}`" :key="preset.id">
                 <h3>{{ preset.name }}</h3>
                 <p>{{ preset.appearance }}</p>
-                <span class="preset-use"><b>向いている映像</b>{{ preset.use }}</span>
+                <span class="preset-use"><b>{{ copy.bestFor }}</b>{{ preset.use }}</span>
               </article>
             </div>
-            <div class="callout info"><strong>適用後も調整できます</strong><p>プリセットを選ぶと各項目へ値が入ります。適用後はすべて個別に変更でき、表示中のプリセット名自体はレンダー結果に影響しません。</p></div>
-            <h2 id="preset-samples" class="preset-samples-heading">画像で比較</h2>
-            <p>同じ写真へ6種類の内蔵プリセットを適用しています。</p>
+            <div class="callout info"><strong>{{ copy.presetCallout }}</strong><p>{{ copy.presetCalloutText }}</p></div>
+            <h2 id="preset-samples" class="preset-samples-heading">{{ copy.imageComparison }}</h2>
+            <p>{{ copy.imageComparisonLead }}</p>
             <figure v-for="sample in vhsPresetSamples" :key="sample.id" class="doc-shot doc-shot--presets">
-              <a :href="`/images/vhs-simulator/screenshots/${sample.comparisonFile}`" target="_blank" rel="noopener" :aria-label="`${sample.alt}を原寸で開く`">
+              <a :href="`/images/vhs-simulator/screenshots/${sample.comparisonFile}`" target="_blank" rel="noopener" :aria-label="`${sample.alt}${copy.openFull}`">
                 <img :src="`/images/vhs-simulator/screenshots/${sample.comparisonFile}`" :alt="sample.alt" width="1920" height="720" loading="lazy" />
               </a>
               <figcaption class="preset-comparison-caption">
                 <span data-caption-text>{{ sample.caption }}</span>
-                <a class="preset-source-link" :href="`/images/vhs-simulator/screenshots/${sample.sourceFile}`" target="_blank" rel="noopener" data-lightbox="image" :data-lightbox-alt="sample.sourceAlt" data-lightbox-caption="加工前の元画像">元画像を見る</a>
+                <a class="preset-source-link" :href="`/images/vhs-simulator/screenshots/${sample.sourceFile}`" target="_blank" rel="noopener" data-lightbox="image" :data-lightbox-alt="sample.sourceAlt" :data-lightbox-caption="copy.originalCaption">{{ copy.originalImage }}</a>
               </figcaption>
             </figure>
           </section>
         </template>
 
         <template v-else-if="activePage === 'glossary'">
-          <section class="page-intro"><p>GLOSSARY</p><span>CRT、TVL、RFなどの用語。</span></section>
+          <section class="page-intro"><p>GLOSSARY</p><span>{{ copy.glossaryIntro }}</span></section>
           <section v-for="(group, groupIndex) in vhsGlossaryGroups" :id="glossaryGroupId(groupIndex)" :key="group.label" class="doc-section glossary-section">
             <h2>{{ group.label }}</h2>
             <div class="glossary-list">
@@ -927,14 +1098,14 @@ onUnmounted(() => {
         </template>
 
         <template v-else-if="activePage === 'parameters'">
-          <section class="page-intro"><p>PARAMETER INDEX</p><span>各項目の範囲と初期値。</span></section>
+          <section class="page-intro"><p>PARAMETER INDEX</p><span>{{ copy.parameterIntro }}</span></section>
           <section v-for="group in vhsParameterGroups" :id="`table-${group.id}`" :key="group.id" class="doc-section table-section">
-            <div class="table-title"><h2>{{ group.label }}</h2><RouterLink :to="`${pagePath(group.page)}#${group.id}`">詳細を見る →</RouterLink></div>
+            <div class="table-title"><h2>{{ group.label }}</h2><RouterLink :to="`${pagePath(group.page)}#${group.id}`">{{ copy.details }}</RouterLink></div>
             <div class="parameter-table">
-              <div class="table-head"><span>項目</span><span>範囲／初期値</span></div>
+              <div class="table-head"><span>{{ copy.item }}</span><span>{{ copy.rangeDefault }}</span></div>
               <div v-for="parameter in group.parameters" :key="parameter.id" class="table-row">
-                <span><strong>{{ parameter.label }}</strong><small>{{ parameter.labelEn }}</small></span>
-                <span data-label="範囲／初期値"><span class="cell-value">{{ parameter.range }}<small>初期値 {{ parameter.defaultValue }}</small></span></span>
+                <span><strong>{{ parameter.label }}</strong><small v-if="!isEnglish">{{ parameter.labelEn }}</small></span>
+                <span :data-label="copy.rangeDefault"><span class="cell-value">{{ parameter.range }}<small>{{ copy.default }} {{ parameter.defaultValue }}</small></span></span>
               </div>
             </div>
           </section>
@@ -944,23 +1115,24 @@ onUnmounted(() => {
           <section class="page-intro"><p>{{ activeParameterEyebrow }}</p><span>{{ currentPage.description }}</span></section>
           <section v-if="activePage === 'preview'" id="quality-overview" class="doc-section">
             <div class="quality-comparison">
-              <article><span>軽量</span><h2>軽量プレビュー</h2><p>再生負荷を抑えたい編集作業向け。一部の細かな表現を簡略化します。</p></article>
-              <article><span>高精度</span><h2>高精度処理</h2><p>細かなノイズや信号の崩れまで表示します。質感の確認と最終出力向けです。</p></article>
+              <article><span>{{ copy.lightweight }}</span><h2>{{ copy.lightweightTitle }}</h2><p>{{ copy.lightweightText }}</p></article>
+              <article><span>{{ copy.accurate }}</span><h2>{{ copy.accurateTitle }}</h2><p>{{ copy.accurateText }}</p></article>
             </div>
-            <div class="callout info"><strong>Render Queueは常に高精度</strong><p>Render Queueでは、プレビュー品質の設定に関係なく高精度で出力されます。</p></div>
+            <div class="callout info"><strong>{{ copy.queueHeading }}</strong><p>{{ copy.queueText }}</p></div>
+            <p v-if="isEnglish">Six controls are marked <strong>[Accurate]</strong> in Effect Controls. They are listed under <RouterLink :to="`${pagePath('vhs-signal')}#field-persistence`">VHS signal and color</RouterLink> and <RouterLink :to="`${pagePath('tape')}#tracking-failure`">Tape and transport faults</RouterLink>. To check fine scanlines and mask patterns, use Full composition resolution and 100% magnification as well as Accurate Preview.</p>
           </section>
           <section v-for="group in activeParameterGroups" :id="group.id" :key="group.id" class="doc-section parameter-group">
             <div class="section-heading"><span>{{ String(vhsParameterGroups.indexOf(group) + 1).padStart(2, '0') }}</span><div><p>{{ group.eyebrow }}</p><h2>{{ group.label }}</h2></div></div>
             <p class="group-description">{{ group.description }}</p>
-            <p v-if="group.condition" class="group-condition"><strong>有効になる条件</strong><span>{{ group.condition }}</span></p>
+            <p v-if="group.condition" class="group-condition"><strong>{{ copy.condition }}</strong><span>{{ group.condition }}</span></p>
             <div class="parameter-cards">
               <article v-for="parameter in group.parameters" :id="parameter.id" :key="parameter.id" class="parameter-card">
                 <div class="parameter-identity">
                   <h3>{{ parameter.label }}</h3>
-                  <p>{{ parameter.labelEn }}</p>
+                  <p v-if="!isEnglish">{{ parameter.labelEn }}</p>
                   <div v-if="parameter.scopeLabel || parameter.mode === '軽量時'" class="parameter-flags">
                     <span v-if="parameter.scopeLabel" class="scope-label">{{ parameter.scopeLabel }}</span>
-                    <span v-if="parameter.mode === '軽量時'" class="mode">軽量時のみ</span>
+                    <span v-if="parameter.mode === '軽量時'" class="mode">{{ copy.lightweightOnly }}</span>
                   </div>
                 </div>
                 <div class="parameter-content">
@@ -968,16 +1140,16 @@ onUnmounted(() => {
                   <div
                     class="parameter-range"
                     role="img"
-                    :aria-label="`範囲 ${parameter.range}、初期値 ${parameterRangeVisual(parameter).initialLabel}`"
+                    :aria-label="`${copy.range} ${parameter.range}, ${copy.default} ${parameterRangeVisual(parameter).initialLabel}`"
                   >
-                    <div class="range-summary"><span>{{ parameterRangeVisual(parameter).kind === 'meter' ? '範囲' : '選択肢' }}</span></div>
+                    <div class="range-summary"><span>{{ parameterRangeVisual(parameter).kind === 'meter' ? copy.range : copy.choices }}</span></div>
                     <template v-if="parameterRangeVisual(parameter).kind === 'meter'">
                       <div class="range-meter-wrap" aria-hidden="true">
                         <strong
                           class="range-initial"
                           :class="`align-${meterInitialAlignment(parameterRangeVisual(parameter).position)}`"
                           :style="{ left: `${parameterRangeVisual(parameter).position}%` }"
-                        >初期値 {{ parameterRangeVisual(parameter).initialLabel }}</strong>
+                        >{{ copy.default }} {{ parameterRangeVisual(parameter).initialLabel }}</strong>
                         <div class="range-meter">
                           <span class="range-fill" :style="{ width: `${parameterRangeVisual(parameter).position}%` }"></span>
                         </div>
@@ -988,11 +1160,11 @@ onUnmounted(() => {
                       </div>
                     </template>
                     <div v-else class="range-choice-line">
-                      <p class="range-choices">{{ parameterRangeVisual(parameter).labels.join('・') }}</p>
-                      <strong>初期値 {{ parameterRangeVisual(parameter).initialLabel }}</strong>
+                      <p class="range-choices">{{ parameterRangeVisual(parameter).labels.join(isEnglish ? ' / ' : '・') }}</p>
+                      <strong>{{ copy.default }} {{ parameterRangeVisual(parameter).initialLabel }}</strong>
                     </div>
                   </div>
-                    <p v-if="parameter.note" class="parameter-note"><strong>補足</strong><span>{{ parameter.note }}</span></p>
+                    <p v-if="parameter.note" class="parameter-note"><strong>{{ copy.note }}</strong><span>{{ parameter.note }}</span></p>
                 </div>
               </article>
             </div>
@@ -1000,13 +1172,13 @@ onUnmounted(() => {
         </template>
 
         <template v-else-if="activePage === 'troubleshooting'">
-          <section class="page-intro"><p>DIAGNOSIS</p><span>症状ごとの確認事項と対処方法。</span></section>
-          <section id="known-issues" class="doc-section issue-list"><h2 class="issue-heading">想定される問題</h2><details v-for="issue in vhsIssues" :id="issue.id" :key="issue.id"><summary>{{ issue.question }}</summary><p>{{ issue.answer }}</p></details></section>
-          <section id="crash-recovery" class="doc-section"><div class="callout warning"><strong>クラッシュした場合</strong><p>作業中のプロジェクトを別名で保存し、同じフレームをCPUで確認します。直らない場合は配布フォルダーを入れ直してください。問い合わせ時はAEのバージョン、解像度、GPU名、問題が起きるフレームを控えてください。</p></div></section>
+          <section class="page-intro"><p>DIAGNOSIS</p><span>{{ copy.troubleshootingIntro }}</span></section>
+          <section id="known-issues" class="doc-section issue-list"><h2 class="issue-heading">{{ copy.expectedIssues }}</h2><details v-for="issue in vhsIssues" :id="issue.id" :key="issue.id"><summary>{{ issue.question }}</summary><p>{{ issue.answer }}</p></details></section>
+          <section id="crash-recovery" class="doc-section"><div class="callout warning"><strong>{{ copy.crashHeading }}</strong><p>{{ copy.crashText }}</p></div></section>
         </template>
 
         <template v-else-if="activePage === 'terms'">
-          <section id="terms" class="doc-section terms-section">
+          <section v-if="!isEnglish" id="terms" class="doc-section terms-section">
             <p>
               この利用規約は、ACMが提供するAfter Effectsプラグイン「ACM VHS Simulator」の利用条件を定めるものです。
               BOOTH、そのほか提供者が認めた方法で取得した本ソフトに適用されます。
@@ -1141,8 +1313,9 @@ onUnmounted(() => {
               そのほか適切な場所で、適用開始日までに案内します。
             </p>
 
-            <h3 id="terms-law">第13条　準拠法</h3>
+            <h3 id="terms-law">第13条　準拠法と優先言語</h3>
             <p>本規約は日本法に準拠します。</p>
+            <p>本規約の日本語版と翻訳版との間で解釈が異なる場合は、日本語版を優先します。</p>
             <p>
               本ソフトまたは本規約に関して問題が生じた場合、利用者と提供者は、まず誠実に話し合って解決を図るものとします。
             </p>
@@ -1154,18 +1327,109 @@ onUnmounted(() => {
               <li>お問い合わせ: BOOTHのメッセージ機能または提供者が案内する連絡先</li>
             </ul>
           </section>
+          <section v-else id="terms" class="doc-section terms-section">
+            <p>These Terms of Use set out the conditions for using ACM VHS Simulator, an After Effects plug-in provided by ACM. They apply to copies obtained through BOOTH or another method authorized by the Provider.</p>
+            <p class="terms-meta">
+              <strong>Date established:</strong> <time datetime="2026-08-26">August 26, 2026</time><br />
+              <strong>Provider:</strong> ACM
+            </p>
+
+            <h3 id="terms-scope">Article 1. Scope</h3>
+            <p>These Terms govern the use of ACM VHS Simulator, a Windows plug-in for After Effects provided by ACM (the “Provider”). The “Software” includes the plug-in, built-in presets, included data, documentation, and updates.</p>
+            <p>By purchasing or otherwise obtaining the Software and then installing or using it, you agree to these Terms.</p>
+
+            <h3 id="terms-license">Article 2. License</h3>
+            <p>One license is required for each person who uses the Software.</p>
+            <p>The person who obtained the license may install the Software on multiple Windows PCs they own or manage. No additional license is required based on the number of PCs.</p>
+
+            <h3 id="terms-organization">Article 3. Use by organizations and circles</h3>
+            <p>Companies, groups, circles, and other organizations made up of multiple people may use the Software.</p>
+            <p>The organization needs one license for each person who actually uses the Software. Several people may not share one license.</p>
+            <p>A license purchased by an organization is valid only for the person to whom it was first assigned. It may not be transferred or reassigned to another user for any reason, including when the original user leaves the organization or someone else takes over their role. A new user needs a new license.</p>
+
+            <h3 id="terms-works">Article 4. Finished works and project files</h3>
+            <p>Rights in videos, still images, and other works created using the Software belong to you or the rightful holder.</p>
+            <p>You may freely publish, screen, broadcast, distribute online, deliver, or sell works created using the Software for commercial or non-commercial purposes.</p>
+            <p>You do not have to credit the Provider in your works or report your use to the Provider.</p>
+            <p>You may deliver, share, or sell an After Effects project file containing the Software's settings, provided the project does not include the plug-in or its included data.</p>
+            <p>If a recipient uses the Software to edit or render the project in their own environment, the recipient needs their own license.</p>
+
+            <h3 id="terms-software-rights">Article 5. Rights in the Software</h3>
+            <p>Copyright and other rights in the Software, its included data, its interface, and its documentation belong to the Provider or the rightful holders. Purchasing or obtaining the Software does not transfer those rights to you.</p>
+
+            <h3 id="terms-prohibited">Article 6. Prohibited activities</h3>
+            <p>You may not do any of the following.</p>
+            <ul>
+              <li>Redistribute, sell, lend, or transfer the Software, files in its distribution folder, or its included data to a third party.</li>
+              <li>Share a single license among multiple people.</li>
+              <li>Make the Software available in a place where third parties can freely download or use it.</li>
+              <li>Bundle the Software with an After Effects project, template, asset collection, or other distributed material.</li>
+              <li>Circumvent purchase or license restrictions.</li>
+              <li>Analyze or modify the Software for the purpose of unauthorized use or redistribution.</li>
+              <li>Remove copyright notices or identifying information from the Software.</li>
+              <li>Use the Software for a purpose contrary to law, public order, or good morals.</li>
+              <li>Infringe the rights or interests of the Provider or a third party.</li>
+            </ul>
+
+            <h3 id="terms-environment">Article 7. Operating environment</h3>
+            <p>Use the Software in an environment listed as supported in the Provider's documentation or on the product page.</p>
+            <p>Changes to After Effects, Windows, GPU drivers, or other external components may make some or all features unavailable. The Provider does not guarantee operation in unlisted or future environments.</p>
+            <p>Results vary with the source material, resolution, color management, project settings, and Software settings. Review your finished output before publishing, delivering, or selling it.</p>
+            <p>Back up important After Effects projects and source files before installing or updating the Software.</p>
+
+            <h3 id="terms-updates">Article 8. Updates and support</h3>
+            <p>The Provider may change the Software's features, specifications, system requirements, price, or distribution method.</p>
+            <p>The Provider does not guarantee that bug fixes, new features, updates, or user support will continue. A new edition with significant feature changes may be offered as a separate product.</p>
+
+            <h3 id="terms-refunds">Article 9. Returns, exchanges, and refunds</h3>
+            <p>Because the Software is a digital download, returns, exchanges, cancellations, and refunds for buyer-related reasons are generally unavailable after an order is confirmed. For BOOTH purchases, BOOTH's terms and procedures on payments, cancellations, and refunds also apply.</p>
+            <p>Buyer-related reasons include the following.</p>
+            <ul>
+              <li>Buying without checking the supported environment.</li>
+              <li>Finding that the features or output differ from what you expected.</li>
+              <li>No longer using the Software after purchase.</li>
+              <li>Finding that the Software fails to work correctly only with an unlisted OS, After Effects version, virtual environment, or combination with third-party software.</li>
+              <li>Buying without reviewing these Terms or the product description.</li>
+            </ul>
+            <p>If the Provider is responsible for a problem, such as damaged distribution files, missing contents, or a serious defect that prevents use in a supported environment, the Provider will review the situation and provide corrected files, replacement data, or an update. If those remedies cannot supply a working product, the Provider will handle the matter under the sales platform's terms and procedures.</p>
+
+            <h3 id="terms-liability">Article 10. Warranty and liability</h3>
+            <p>The Provider does not guarantee that the Software is free of defects, works in every environment, is fit for your particular purpose, or perfectly reproduces the output of a particular camera, tape, playback deck, or CRT television.</p>
+            <p>If the Provider is liable for damage caused by its ordinary negligence, compensation is limited to direct and ordinary damages and capped at the amount you paid for the affected license.</p>
+            <p>This limit does not apply to damage caused by the Provider's intentional misconduct or gross negligence.</p>
+
+            <h3 id="terms-termination">Article 11. Termination</h3>
+            <p>If you materially breach these Terms, the Provider may terminate your license. If the license is terminated, stop using the Software and delete it and all copies from PCs you manage.</p>
+            <p>You may retain finished videos, still images, and project files created using the Software after your license ends.</p>
+
+            <h3 id="terms-changes">Article 12. Changes to the Terms</h3>
+            <p>The Provider may change these Terms when doing so is reasonable in light of the need for the changes, the appropriateness of their content, and other circumstances.</p>
+            <p>The Provider will announce the changes and their effective date in the ACM VHS Simulator documentation, on the BOOTH product page, or in another appropriate place by the effective date.</p>
+
+            <h3 id="terms-law">Article 13. Governing law and controlling language</h3>
+            <p>These Terms are governed by Japanese law.</p>
+            <p>If the Japanese version of these Terms and a translation differ in interpretation, the Japanese version prevails.</p>
+            <p>If an issue arises concerning the Software or these Terms, you and the Provider will first discuss it in good faith to try to resolve it.</p>
+
+            <h3 id="terms-contact">Article 14. Provider and contact</h3>
+            <ul>
+              <li>Provider: ACM.</li>
+              <li>Sales channels: BOOTH and other channels authorized by the Provider.</li>
+              <li>Contact: BOOTH messages or another contact method specified by the Provider.</li>
+            </ul>
+          </section>
         </template>
 
-        <nav class="footer-nav" aria-label="前後のページ">
-          <RouterLink v-if="previousPage" :to="pagePath(previousPage.id)"><span>← 前のページ</span><strong>{{ previousPage.label }}</strong></RouterLink><span v-else></span>
-          <RouterLink v-if="nextPage" :to="pagePath(nextPage.id)" class="next"><span>次のページ →</span><strong>{{ nextPage.label }}</strong></RouterLink>
+        <nav class="footer-nav" :aria-label="isEnglish ? 'Previous and next pages' : '前後のページ'">
+          <RouterLink v-if="previousPage" :to="pagePath(previousPage.id)"><span>{{ copy.previous }}</span><strong>{{ previousPage.label }}</strong></RouterLink><span v-else></span>
+          <RouterLink v-if="nextPage" :to="pagePath(nextPage.id)" class="next"><span>{{ copy.next }}</span><strong>{{ nextPage.label }}</strong></RouterLink>
         </nav>
         <footer class="docs-footer"><p>ACM VHS Simulator Reference Manual</p><p>Ver.{{ vhsCurrentVersion }}</p></footer>
       </main>
 
       <aside class="page-toc">
-        <strong>このページの内容</strong>
-        <nav aria-label="このページの内容">
+        <strong>{{ copy.pageContents }}</strong>
+        <nav :aria-label="copy.pageContents">
           <button
             v-for="item in currentToc"
             :key="item.id"
@@ -1176,7 +1440,7 @@ onUnmounted(() => {
             {{ item.label }}
           </button>
         </nav>
-        <button class="to-top" type="button" @click="scrollToTop">ページ先頭へ ↑</button>
+        <button class="to-top" type="button" @click="scrollToTop">{{ copy.toTop }}</button>
       </aside>
     </div>
 
@@ -1187,14 +1451,14 @@ onUnmounted(() => {
           class="screenshot-lightbox"
           role="dialog"
           aria-modal="true"
-          aria-label="スクリーンショットの拡大表示"
+          :aria-label="copy.lightbox"
           @click.self="closeLightbox()"
         >
           <button
             ref="lightboxCloseButton"
             class="screenshot-lightbox__close"
             type="button"
-            aria-label="拡大表示を閉じる"
+            :aria-label="copy.closeLightbox"
             @click="closeLightbox()"
           >
             ×
@@ -1240,6 +1504,13 @@ onUnmounted(() => {
   display: none;
 }
 
+/* Keep English punctuation attached to the preceding word. */
+.vhs-docs-shell[lang="en"] :deep(.phrase-unit) {
+  display: inline;
+  overflow-wrap: normal;
+  text-wrap: inherit;
+}
+
 button, input { font: inherit; }
 button { color: inherit; }
 
@@ -1262,6 +1533,8 @@ button { color: inherit; }
 .docs-label { padding-left: 12px; border-left: 1px solid var(--vhs-line); color: var(--vhs-subtle); font-size: .72rem; }
 
 .header-tools { display: flex; align-items: center; gap: 12px; }
+.language-switch { padding: 6px 10px; color: var(--vhs-cyan); font-size: .875rem; white-space: nowrap; }
+.language-switch:hover { text-decoration: underline; }
 .mobile-menu { display: none; }
 
 .docs-layout { display: grid; width: 100%; max-width: 1350px; min-height: calc(100vh - 64px); margin: 0 auto; grid-template-columns: 270px minmax(0, 860px) 220px; }
@@ -1304,6 +1577,7 @@ button { color: inherit; }
 .hero-section { min-height: 360px; padding: 0 0 72px; }
 .kicker, .page-intro > p { color: var(--vhs-cyan); font-size: .58rem; font-weight: 700; letter-spacing: .22em; }
 .hero-lead { max-width: 640px; color: #9dafb7; font-size: .9rem; line-height: 1.9; text-wrap: balance; }
+.keep-together { display: inline-block; white-space: nowrap; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
 .hero-actions a { padding: 11px 16px; border: 1px solid var(--vhs-cyan); border-radius: 4px; background: var(--vhs-cyan); color: #061014; font-size: .68rem; font-weight: 700; letter-spacing: .05em; text-decoration: none; }
 .hero-actions a:hover, .hero-actions a:focus-visible { box-shadow: 0 0 0 3px rgb(111 229 231 / 14%); outline: 0; }

@@ -8,7 +8,8 @@ import DocumentsPage from '../pages/DocumentsPage.vue'
 import PricingPage from '../pages/PricingPage.vue'
 import WorksPage from '../pages/WorksPage.vue'
 import NightOverPage from '../pages/NightOverPage.vue'
-import VhsSimulatorPage from '../pages/VhsSimulatorPage.vue'
+
+const loadVhsSimulatorPage = () => import('../pages/VhsSimulatorPage.vue')
 
 const router = createRouter({
   history: createWebHashHistory(),
@@ -46,10 +47,19 @@ const router = createRouter({
     },
     {
       path: '/vhs-simulator/:page?',
-      component: VhsSimulatorPage,
+      component: loadVhsSimulatorPage,
       meta: {
         standalone: true,
+        vhsDocsLocale: 'ja',
         title: 'ACM VHS Simulator — リファレンスマニュアル',
+      },
+    },
+    {
+      path: '/en/vhs-simulator/:page?',
+      component: loadVhsSimulatorPage,
+      meta: {
+        standalone: true,
+        vhsDocsLocale: 'en',
       },
     },
   ],
@@ -66,12 +76,13 @@ const router = createRouter({
       }
       return { el: target, top: 84, behavior: 'smooth' }
     }
-    if (to.path.startsWith('/nightover') || to.path.startsWith('/vhs-simulator')) return false
+    if (to.path.startsWith('/nightover') || to.meta.vhsDocsLocale) return false
     return { top: 0, left: 0, behavior: 'instant' }
   },
 })
 
 router.afterEach((to) => {
+  document.documentElement.lang = to.meta.vhsDocsLocale === 'en' ? 'en' : 'ja'
   if (to.meta.standalone) return
   document.title = typeof to.meta.title === 'string' ? to.meta.title : 'ACM'
 })
