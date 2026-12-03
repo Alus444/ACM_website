@@ -114,6 +114,7 @@ function meterInitialAlignment(position: number) {
 const route = useRoute()
 const router = useRouter()
 const isEnglish = computed(() => route.meta.vhsDocsLocale === 'en')
+const manualVersion = computed(() => isEnglish.value ? '1.0.1' : vhsCurrentVersion)
 const vhsNavGroups = computed(() => isEnglish.value ? vhsNavGroupsEn : vhsNavGroupsJa)
 const allVhsNavItems = computed(() => isEnglish.value ? allVhsNavItemsEn : allVhsNavItemsJa)
 const vhsParameterGroups = computed(() => isEnglish.value ? vhsParameterGroupsEn : vhsParameterGroupsJa)
@@ -921,7 +922,7 @@ onUnmounted(() => {
 
         <div class="sidebar-version">
           <span>{{ copy.supportedVersion }}</span>
-          <strong>Ver.{{ vhsCurrentVersion }}</strong>
+          <strong>Ver.{{ manualVersion }}</strong>
         </div>
       </aside>
 
@@ -1424,7 +1425,7 @@ onUnmounted(() => {
           <RouterLink v-if="previousPage" :to="pagePath(previousPage.id)"><span>{{ copy.previous }}</span><strong>{{ previousPage.label }}</strong></RouterLink><span v-else></span>
           <RouterLink v-if="nextPage" :to="pagePath(nextPage.id)" class="next"><span>{{ copy.next }}</span><strong>{{ nextPage.label }}</strong></RouterLink>
         </nav>
-        <footer class="docs-footer"><p>ACM VHS Simulator Reference Manual</p><p>Ver.{{ vhsCurrentVersion }}</p></footer>
+        <footer class="docs-footer"><p>ACM VHS Simulator Reference Manual</p><p>Ver.{{ manualVersion }}</p></footer>
       </main>
 
       <aside class="page-toc">
