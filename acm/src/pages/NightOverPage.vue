@@ -80,7 +80,7 @@ const navGroups: NavGroup[] = [
     label: 'メモと資料',
     items: [
       { id: 'notes', label: 'メモ', keywords: '話 章 作品 共通 メモ 一覧' },
-      { id: 'references', label: '資料', keywords: '資料 登場人物 展開 用語 ページ' },
+      { id: 'references', label: '資料', keywords: '資料 分類を追加 フォーマット 登場人物 展開 用語 ページ' },
       { id: 'linking', label: '本文リンクと初出', keywords: '本文 資料 ハイライト ジャンプ 初出 登場人物 用語' },
     ],
   },
@@ -502,6 +502,18 @@ const searchIndex: SearchEntry[] = [
     headingId: 'references',
     title: '資料',
     text: '登場人物 人物設定 関係 呼び方 展開 プロット 場面 伏線 用語 固有名詞 地名 作中用語 ページ追加 名前変更 削除 本文編集',
+  },
+  {
+    page: 'references',
+    headingId: 'reference-categories',
+    title: '分類の追加と名前の変更',
+    text: '分類を追加 分類名 分類の名前を変更 追加した分類 フォーマット カテゴリ 地名 伏線 通常版 Lite版',
+  },
+  {
+    page: 'references',
+    headingId: 'reference-formats',
+    title: 'フォーマットの選び方',
+    text: '登場人物 姓 名 展開 伏線 あらすじ 用語 地名 出現回数 統計 リンクジャンプ 初出チェック',
   },
   {
     page: 'references',
@@ -969,7 +981,9 @@ const pageTocMap: Record<string, { id: string; label: string }[]> = {
   ],
   references: [
     { id: 'references', label: '資料' },
-    { id: 'reference-rules', label: '資料ページの規則' },
+    { id: 'reference-categories', label: '分類の追加と名前の変更' },
+    { id: 'reference-formats', label: 'フォーマットの選び方' },
+    { id: 'reference-rules', label: '資料ページの操作' },
   ],
   linking: [
     { id: 'text-linking', label: '本文との連携' },
@@ -1344,7 +1358,7 @@ watch(
               <li>本文へのPNG・JPEG画像の挿入と、画像付きのコピー・貼り付け</li>
               <li>章と話のアウトライン、締切、目標文字数、ステータス管理</li>
               <li>話・章・作品全体・全作品共通のメモ</li>
-              <li>登場人物・展開・用語の資料管理と本文からのリンクジャンプ</li>
+              <li>作品ごとに分類を追加できる資料管理と、本文からのリンクジャンプ</li>
               <li>検索、置換、本文整形、統計、Gitを利用した記録と復元</li>
               <li>KAKURIYOによる文体・表記・反復などの解析支援（通常版）</li>
             </ul>
@@ -1622,7 +1636,7 @@ watch(
 
             <h3 id="right-reference">資料</h3>
             <p>
-              「登場人物」「展開」「用語」に分けて資料ページを管理します。
+              「登場人物」「展開」「用語」に加えて、作品ごとに「地名」「伏線」などの<RouterLink :to="{ path: '/nightover/references', hash: '#reference-categories' }">分類を追加</RouterLink>できます。
               上側の一覧からページを選び、下側で本文を編集します。本文中の名前から該当する資料へ移動することもできます。
             </p>
 
@@ -2413,32 +2427,64 @@ watch(
 
           <section v-if="activePage === 'references'" id="references-page" class="doc-section">
             <h3 id="references">資料</h3>
-            <p>資料は次の3カテゴリに分かれています。</p>
-            <ul>
-              <li><strong>登場人物</strong> — 人物設定、関係、呼び方など</li>
-              <li><strong>展開</strong> — プロット、場面、伏線など</li>
-              <li><strong>用語</strong> — 固有名詞、地名、作中用語など</li>
-            </ul>
-            <p>各カテゴリはページ一覧と本文欄を持ち、ページ本文はMarkdownファイルとして作品フォルダへ保存されます。</p>
-            <figure class="app-screenshot app-screenshot--wide">
-              <a href="/images/nightover/screenshots/reference-pane.png" target="_blank" rel="noopener" aria-label="資料タブを原寸で開く">
+            <p>
+              右ペインの「資料」には、最初から「登場人物」「展開」「用語」があります。
+              通常版・Lite版ともに、作品ごとに「地名」「伏線」などの分類を追加できます。
+            </p>
+            <figure class="app-screenshot app-screenshot--reference">
+              <a href="/images/nightover/screenshots/reference-category.png" target="_blank" rel="noopener" aria-label="分類を追加した資料タブを原寸で開く">
                 <img
-                  src="/images/nightover/screenshots/reference-pane.png"
-                  alt="左右の他ペインを暗くし、右ペインの資料タブを強調したNIGHTOVERの編集画面"
-                  loading="lazy"
+                  src="/images/nightover/screenshots/reference-category.png"
+                  alt="資料タブで「用語」の右に「地名」が並び、ページ一覧に「中央広場」が表示されている画面"
+                  width="320" height="212" loading="lazy"
                 />
               </a>
-              <figcaption>実機画面 — 右ペインの資料タブを強調表示</figcaption>
+              <figcaption>「地名」に「中央広場」のページを作った例。右端の矢印から、追加した分類を切り替えられます。</figcaption>
             </figure>
+
+            <h3 id="reference-categories">分類の追加と名前の変更</h3>
+            <ol>
+              <li>「資料」を開き、「用語」の右にある「＋ 分類を追加」を押します。2つ目からは、同じ位置の選択欄を開いて「＋ 分類を追加…」を選びます。</li>
+              <li>分類名を1〜64文字で入力します。すでにある分類と同じ名前は使えません。</li>
+              <li>フォーマットを選ぶと、本文から何を探すか、統計にどう反映されるかが表示されます。内容を確認して「OK」を押します。</li>
+              <li>新しい分類が開いたら、「＋」でページを追加します。</li>
+            </ol>
+            <figure class="app-screenshot app-screenshot--reference">
+              <a href="/images/nightover/screenshots/reference-format.png" target="_blank" rel="noopener" aria-label="分類の追加画面を原寸で開く">
+                <img
+                  src="/images/nightover/screenshots/reference-format.png"
+                  alt="分類名に「地名」を入力し、フォーマットに「用語」を選ぶと、本文の検索と集計について説明が表示される"
+                  width="452" height="276" loading="lazy"
+                />
+              </a>
+              <figcaption>通常版の画面。フォーマットを選び直すと、下の説明も切り替わります。</figcaption>
+            </figure>
+            <p>
+              名前を変えるには、追加した分類を選び、もう一度選択欄を開いて「この分類の名前を変更…」を選びます。
+              ページ名や内容はそのまま残ります。作成後はフォーマットの変更や分類自体の削除はできません。
+            </p>
+
+            <h3 id="reference-formats">フォーマットの選び方</h3>
+            <p>どのフォーマットでも、ページごとに名前を付けて、内容を自由に書けます。</p>
+            <ul>
+              <li><strong>登場人物</strong> — 本文に人物名が出てくる回数を数えます。ページ名に姓と名を空白で区切って入れると、姓や名だけで登場する箇所も探します。</li>
+              <li><strong>展開</strong> — 伏線やあらすじをメモしておくときに使います。本文のリンク、初出チェック、人物・用語の集計からは外れます。</li>
+              <li><strong>用語</strong> — ページ名が本文にそのまま出てくる回数を数えます。地名や道具の名前を調べるときに使います。</li>
+            </ul>
+            <p>
+              人物名と用語の出現回数は、「統計」でフォーマットごとに確認できます。
+              設定で<RouterLink to="/nightover/linking">リンクジャンプと初出チェック</RouterLink>を個別にオンにできます。
+              通常版では、どちらもKAKURIYOの作品語に自動で登録されます。
+            </p>
 
             <h3 id="reference-rules">資料ページの操作と規則</h3>
             <ul>
               <li><code>+</code>でページを追加します。</li>
               <li>ページ名をダブルクリックすると名前を変更します。</li>
               <li>右クリックから削除します。</li>
-              <li>同じカテゴリ内では、同じ名前のページを追加・改名できません。</li>
-              <li>選択状態は内部のページIDを基準に保持します。</li>
-              <li>資料本文も<kbd>Ctrl</kbd> + <kbd>S</kbd>と自動保存の対象です。</li>
+              <li>同じ分類の中で、複数のページに同じ名前は付けられません。</li>
+              <li>作品を開いている間は、分類ごとに最後に選んだページを覚えています。</li>
+              <li>ページの内容は、<kbd>Ctrl</kbd> + <kbd>S</kbd>または自動保存で作品フォルダにMarkdown形式で保存されます。</li>
             </ul>
           </section>
 
@@ -2451,6 +2497,7 @@ watch(
               <li>登場人物・用語をKAKURIYOの作品語へ自動同期（通常版）</li>
             </ul>
             <p>
+              追加した分類でも、フォーマットが「登場人物」か「用語」なら同じ機能を使えます。
               本文と資料を結び付ける機能は、「用語リンクハイライト / ジャンプ」と「初出チェック」に分かれています。
               それぞれ個別に有効化できます。
             </p>
@@ -3444,7 +3491,7 @@ watch(
               <div><kbd>F11</kbd></div><div>集中モードを切り替え</div>
               <div><kbd>F6</kbd></div><div>キーボード操作対象のペインを切り替え</div>
               <div><kbd>Ctrl</kbd> + <kbd>Tab</kbd></div><div>右ペインのメモ / 資料を切り替え</div>
-              <div><kbd>Ctrl</kbd> + <kbd>1–3</kbd></div><div>資料カテゴリを切り替え</div>
+              <div><kbd>Ctrl</kbd> + <kbd>1–3</kbd></div><div>資料の「登場人物」「展開」「用語」を切り替え</div>
             </div>
 
             <h3 id="preview-shortcuts">プレビューモード</h3>
@@ -4414,6 +4461,22 @@ button {
   max-width: 560px;
   margin-right: auto;
   margin-left: auto;
+}
+
+.app-screenshot--reference {
+  max-width: 454px;
+  margin-inline: auto;
+}
+
+.app-screenshot--reference a {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+.app-screenshot--reference img {
+  width: auto;
+  max-width: 100%;
 }
 
 .app-screenshot--indicator {

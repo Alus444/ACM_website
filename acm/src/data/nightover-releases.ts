@@ -16,6 +16,11 @@ export const nightOverProductUrl = 'https://alushop.booth.pm/items/8656265'
 // 新しいバージョンを先頭へ追加すると、リリース情報へ新しい順で表示されます。
 export const nightOverReleases: NightOverRelease[] = [
   {
+    version: '1.10.0',
+    title: '作品ごとに資料の分類を追加',
+    summary: '通常版・Lite版ともに、右ペインの「資料」に「地名」「伏線」などの分類を追加できるようになりました。「登場人物」「展開」「用語」からフォーマットを選ぶと、本文との連携や集計方法を確認できます。追加した分類は後から名前を変更できます。',
+  },
+  {
     version: '1.9.14',
     title: '入力を止めたときにカーソルが点滅',
     summary: '小説モードでは、入力やカーソル移動を止めると、カーソルが約0.5秒間隔で点滅します。',
